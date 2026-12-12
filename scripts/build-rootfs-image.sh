@@ -27,6 +27,7 @@ fakeroot bash -euo pipefail -c '
     provision=$3
     root="$work/root"
     tar --extract --gzip --numeric-owner --same-permissions --file "$archive" --directory "$root"
+    rm -f -- "$root/.dockerenv" "$root/run/.containerenv"
     test -x "$root/sbin/init"
     id_pair=$(awk -F: '\''$1=="j81" {print $3 ":" $4}'\'' "$root/etc/passwd")
     test -n "$id_pair"
