@@ -7,6 +7,30 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 
+boot_root() {
+    root_device=$1
+    case "$root_device" in
+        /dev/*) ;;
+        *) printf 'j81.root must identify a block device under /dev.\n' >&2; return 1 ;;
+    esac
+
+    attempts=0
+    while [ ! -b "$root_device" ] && [ "$attempts" -lt 15 ]; do
+        sleep 1
+        attempts=$((attempts + 1))
+    done
+    [ -b "$root_device" ] || return 1
+    mount -t ext4 -o ro "$root_device" /newroot || return 1
+    if [ ! -x /newroot/sbin/init ]; then
+        umount /newroot
+        printf 'No executable /sbin/init on %s.\n' "$root_device" >&2
+        return 1
+    fi
+
+    printf 'J81_SWITCH_ROOT %s\n' "$root_device"
+    exec switch_root /newroot /sbin/init
+}
+
 report_dt() {
     if [ -r "/proc/device-tree/$1" ]; then
         printf '%s: ' "$1"
@@ -19,6 +43,19 @@ printf '\nJ81 Linux RAM diagnostic shell\n'
 uname -a
 report_dt model
 report_dt compatible
+
+read -r command_line < /proc/cmdline
+set -f
+for argument in $command_line; do
+    case "$argument" in
+        j81.root=*)
+            boot_root "${argument#j81.root=}" ||
+                printf 'Root handoff unavailable. Continuing in RAM.\n' >&2
+            break
+            ;;
+    esac
+done
+
 printf '\nInput devices:\n'
 if [ -r /proc/bus/input/devices ]; then
     cat /proc/bus/input/devices

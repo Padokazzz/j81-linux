@@ -52,3 +52,19 @@ jobs:
           name: j81-linux-v6.18
           path: ${{ runner.temp }}/j81-artifacts/
           if-no-files-found: error
+  root-handoff:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: j81-linux-v6.18
+          path: ${{ runner.temp }}/j81-kernel
+      - name: Install boot test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y busybox-static binutils cpio fakeroot e2fsprogs qemu-system-arm
+      - name: Boot ARM64 and verify ext4 root handoff
+        run: ./scripts/test-root-handoff.sh "$RUNNER_TEMP/j81-kernel/Image"
