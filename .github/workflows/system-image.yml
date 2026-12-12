@@ -1,0 +1,72 @@
+name: J81 system userspace
+
+on:
+  push:
+    paths:
+      - 'image/**'
+      - '.github/workflows/system-image.yml'
+  pull_request:
+    paths:
+      - 'image/**'
+      - '.github/workflows/system-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  userspace:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ARM64 Alpine userspace
+        run: docker build --pull --platform linux/arm64 -t j81-userspace image
+      - name: Verify configuration and run a development workload
+        run: |
+          docker run --rm j81-userspace sh -ec '
+            test "$(uname -m)" = aarch64
+            for binary in labwc foot waybar wvkbd-mobintl pcmanfm sshd bluetoothctl wpa_supplicant git cc python3; do
+              command -v "$binary"
+            done
+            for file in /usr/local/bin/j81-session /usr/local/bin/j81-keyboard /etc/init.d/j81-demo; do
+              sh -n "$file"
+            done
+            python3 -m json.tool /etc/xdg/waybar/j81.json >/dev/null
+            python3 -c "import xml.etree.ElementTree as ET; ET.parse(\"/etc/xdg/labwc/rc.xml\")"
+            mkdir -p /run/sshd
+            ssh-keygen -A
+            sshd -T >/tmp/sshd-config
+            grep -Fx "permitrootlogin no" /tmp/sshd-config
+            grep -Fx "passwordauthentication no" /tmp/sshd-config
+            grep -Fx "kbdinteractiveauthentication no" /tmp/sshd-config
+            su -s /bin/sh j81 -c "git --version && cc --version"
+            printf "int main(void) { return 0; }\n" >/tmp/hello.c
+            cc /tmp/hello.c -o /tmp/hello
+            /tmp/hello
+            python3 -m http.server 8080 --bind 127.0.0.1 --directory /usr/local/share/j81 &
+            server=$!
+            trap "kill $server" EXIT
+            for attempt in 1 2 3 4 5; do
+              if wget -qO /tmp/demo.html http://127.0.0.1:8080/; then
+                break
+              fi
+              sleep 1
+            done
+            grep -F "<h1>J81 Linux</h1>" /tmp/demo.html
+          '
+      - name: Export root filesystem and package manifest
+        run: |
+          mkdir -p output
+          container="$(docker create j81-userspace)"
+          trap 'docker rm "$container"' EXIT
+          docker export "$container" | gzip -n > output/j81-rootfs.tar.gz
+          docker run --rm j81-userspace apk info -vv | LC_ALL=C sort > output/packages.txt
+          cd output
+          sha256sum j81-rootfs.tar.gz packages.txt > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: j81-alpine-rootfs
+          path: output/
+          if-no-files-found: error

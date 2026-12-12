@@ -47,3 +47,11 @@ The [engineering roadmap](docs/ROADMAP.md) defines the branch sequence, merge cr
 For hardware reports, include the board, kernel revision, configuration and the relevant logs. The [Hoolock project](https://github.com/HoolockLinux) documents existing driver support for Apple A-series hardware.
 
 Project source and configuration are distributed under [GPL-2.0-only](LICENSE). Linux is downloaded separately from its upstream repository.
+
+## Alpine system image
+
+The [J81 system userspace workflow](https://github.com/Padokazzz/j81-linux/actions/workflows/system-image.yml) builds an ARM64 Alpine 3.23 root filesystem. It includes OpenRC, development tools, a labwc desktop preset with software rendering, a touch launcher and on-screen keyboard, Bluetooth tools, Wi-Fi configuration and key-only SSH for user `j81`.
+
+The artifact contains a root filesystem archive, a package manifest and checksums. It requires a kernel and a compatible root filesystem handoff. CI verifies the software configuration inside a Linux container. It cannot establish J81 display, touch, radios, USB host, performance or boot behavior.
+
+Before use, provision the `j81` account locally with a unique password for console login and install an operator public key at `/home/j81/.ssh/authorized_keys` (owned by `j81`, directory mode 0700, file mode 0600). Keep SSH host keys unique per installation. Provide a private `wpa_supplicant.conf` and enable the actual Wi-Fi interface in `/etc/network/interfaces`. From a local console, start the graphical session as `j81` with `j81-session`. The demo server is opt-in through OpenRC with `rc-service j81-demo start`.

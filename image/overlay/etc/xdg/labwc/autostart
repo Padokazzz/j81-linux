@@ -1,0 +1,1 @@
+waybar -c /etc/xdg/waybar/j81.json -s /etc/xdg/waybar/j81.css &

@@ -1,0 +1,6 @@
+* { font-family: "DejaVu Sans", sans-serif; font-size: 18px; }
+window#waybar { background: #191e25; color: #f1f3f5; }
+#custom-terminal, #custom-files, #custom-keyboard, #clock {
+  padding: 0 20px;
+  min-height: 48px;
+}

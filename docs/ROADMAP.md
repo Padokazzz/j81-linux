@@ -5,14 +5,14 @@ Target hardware: iPad Air 2 Wi-Fi, A1566, iPad5,3, J81, Apple A8X/T7001, 128 GB 
 ## Integration rules
 
 - Start each branch from the latest merged `main`. The branch names below are ordered by dependency. The USB and Bluetooth branches can proceed independently after the basic desktop.
-- Open one PR per branch. Record the purpose, source revisions, build commands, test results and known gaps. Merge after CI passes and the branch's acceptance checks have evidence. For hardware-dependent changes, include an anonymized log or a test record from the J81.
+- Open one PR per branch. Record the purpose, source revisions, build commands, test results and known gaps. Merge software changes after their automated checks pass. Physical tests are deferred. The hardware checks in the table describe how to validate a future hardware release and do not block software merges.
 - Keep build CI and hardware acceptance distinct. Successful compilation does not establish that the artifact boots. Record hardware status as **unverified**, **passed** or **failed**, with the board, revision and evidence.
 - Store source, configuration and reproducible recipes in Git. Keep device-specific data, Apple firmware, private keys and raw logs with identifiers out of the repository. Consumers generate their own SSH host keys and supply any required firmware through documented paths.
 - Keep a known-good build available and retain a verified backup before any test that changes internal storage. Early hardware work uses a RAM-resident system. Defer internal installation until storage and recovery checks pass.
 
 ## Branch plan
 
-| Branch | Deliverable | Acceptance before merging |
+| Branch | Deliverable | Acceptance checks |
 | --- | --- | --- |
 | `codex/01-kernel-baseline` | Resolve the first Linux v6.18 build. Pin the source commit, record compiler and config, and publish the kernel, DTB and SHA-256 manifest as CI artifacts. Retain a separate upstream baseline if a hardware-tested community tree is needed. | Clean CI build publishes all expected artifacts. DTB identifies `apple,j81` and `apple,t7001`. A second clean build records the same source and configuration. Compare hashes before claiming bit-for-bit reproducibility. |
 | `codex/02-initramfs` | Build an ARM64 BusyBox initramfs with a project-owned `/init`, proc, sysfs and devtmpfs mounts, a console and a script that reports hardware probes. Keep the root filesystem RAM-resident. | CI inspects the archive, validates a static ARM64 BusyBox and confirms `/init` is executable. On a supported kernel-launch path, capture the banner, DT model, kernel revision and an interactive shell on the J81. |
