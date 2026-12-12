@@ -16,6 +16,7 @@ done
 if ! grep -F '<h1>J81 Linux</h1>' /tmp/j81-demo.html; then
     ip address show lo
     ss -lnt
+    cat /var/log/j81-demo.log
     rc-service j81-demo status
     exit 1
 fi
