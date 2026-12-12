@@ -7,6 +7,11 @@ grep -q '^ID=alpine$' /etc/os-release
 test "$(rc-status -r)" = default
 rc-service sshd status
 rc-service j81-demo start
-wget -qO /tmp/j81-demo.html http://127.0.0.1:8080/
+for attempt in 1 2 3 4 5; do
+    if wget -qO /tmp/j81-demo.html http://127.0.0.1:8080/; then
+        break
+    fi
+    sleep 1
+done
 grep -F '<h1>J81 Linux</h1>' /tmp/j81-demo.html
 printf '\nJ81_ALPINE_BOOT_OK\n'

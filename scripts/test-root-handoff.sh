@@ -36,7 +36,7 @@ if ! timeout 180 qemu-system-aarch64 \
     -kernel "$1" -initrd "$work/initramfs.cpio.gz" \
     -append 'console=ttyAMA0 j81.root=/dev/vda panic=1' \
     -drive "if=none,file=$disk,format=raw,id=root" \
-    -device virtio-blk-device,drive=root >"$work/serial.log" 2>&1; then
+    -device virtio-blk-device,drive=root -device virtio-rng-device >"$work/serial.log" 2>&1; then
     cat "$work/serial.log"
     exit 1
 fi
