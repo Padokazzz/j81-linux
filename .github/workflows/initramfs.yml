@@ -23,7 +23,7 @@ jobs:
           busybox_path="$(command -v busybox)"
           artifact_dir="$RUNNER_TEMP/j81-ram"
           mkdir -p "$artifact_dir"
-          for applet in cat cttyhack ip mount setsid sh sleep tr uname; do
+          for applet in cat cttyhack ip mount setsid sh sleep switch_root tr umount uname; do
             "$busybox_path" --list | grep -Fx "$applet"
           done
           "$busybox_path" sh -n initramfs/init

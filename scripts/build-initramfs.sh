@@ -22,10 +22,10 @@ mkdir -p -- "$(dirname -- "$archive")"
 work=$(mktemp -d "$(dirname -- "$archive")/.j81-initramfs.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 root="$work/root"
-mkdir -p "$root"/{bin,dev,proc,sys}
+mkdir -p "$root"/{bin,dev,newroot,proc,sys}
 install -m 0755 "$busybox" "$root/bin/busybox"
 install -m 0755 "$project_root/initramfs/init" "$root/init"
-for applet in cat cttyhack ip mount setsid sh sleep tr uname; do
+for applet in cat cttyhack ip mount setsid sh sleep switch_root tr umount uname; do
     ln -s busybox "$root/bin/$applet"
 done
 
