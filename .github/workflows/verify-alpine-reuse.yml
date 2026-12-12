@@ -1,0 +1,36 @@
+name: Verify Alpine boot with existing kernel
+
+on:
+  push:
+    branches: [codex/ci-alpine-reuse]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49002751460
+          name: j81-linux-v6.18
+          path: ${{ runner.temp }}/j81-kernel
+      - name: Verify binary provenance and requested configuration
+        run: |
+          kernel_dir="$RUNNER_TEMP/j81-kernel"
+          (cd "$kernel_dir" && sha256sum -c SHA256SUMS)
+          grep -Fx "Linux commit: $(cat configs/linux-v6.18.commit)" "$kernel_dir/build-info.txt"
+          while IFS= read -r setting; do
+            grep -Fx "$setting" "$kernel_dir/kernel.config"
+          done < configs/j81.fragment
+      - name: Install QEMU and fixture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y busybox-static binutils cpio fakeroot e2fsprogs qemu-system-arm
+      - name: Test the candidate root handoff
+        run: ./scripts/test-alpine-boot.sh "$RUNNER_TEMP/j81-kernel/Image"
