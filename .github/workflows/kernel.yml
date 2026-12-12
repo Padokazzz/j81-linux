@@ -17,8 +17,38 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev dwarves
+          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev dwarves device-tree-compiler
       - name: Fetch upstream Linux
-        run: git clone --depth 1 --branch v6.18 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$RUNNER_TEMP/linux"
+        run: |
+          kernel_source="$RUNNER_TEMP/linux"
+          git clone --depth 1 --branch v6.18 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$kernel_source"
+          test "$(git -C "$kernel_source" rev-parse HEAD)" = "$(cat configs/linux-v6.18.commit)"
       - name: Compile kernel and device tree
         run: ./scripts/build-kernel.sh "$RUNNER_TEMP/linux"
+      - name: Verify and package J81 artifacts
+        run: |
+          artifact_dir="$RUNNER_TEMP/j81-artifacts"
+          mkdir -p "$artifact_dir"
+          cp build/j81/arch/arm64/boot/Image "$artifact_dir/"
+          cp build/j81/arch/arm64/boot/dts/apple/t7001-j81.dtb "$artifact_dir/"
+          cp build/j81/.config "$artifact_dir/kernel.config"
+          test -s "$artifact_dir/Image"
+          compatible="$(fdtget "$artifact_dir/t7001-j81.dtb" / compatible)"
+          for board in apple,j81 apple,t7001; do
+            tr ' ' '\n' <<< "$compatible" | grep -Fx "$board"
+          done
+          {
+            printf 'Linux commit: %s\n' "$(git -C "$RUNNER_TEMP/linux" rev-parse HEAD)"
+            printf 'Project commit: %s\n' "$GITHUB_SHA"
+            printf 'Compiler target: %s\n' "$(aarch64-linux-gnu-gcc -dumpmachine)"
+            printf 'Compiler: %s\n' "$(aarch64-linux-gnu-gcc -dumpfullversion)"
+          } > "$artifact_dir/build-info.txt"
+          cd "$artifact_dir"
+          sha256sum Image t7001-j81.dtb kernel.config build-info.txt > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Upload J81 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: j81-linux-v6.18
+          path: ${{ runner.temp }}/j81-artifacts/
+          if-no-files-found: error
