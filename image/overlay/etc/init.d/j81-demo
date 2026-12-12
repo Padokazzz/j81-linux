@@ -9,6 +9,10 @@ pidfile=/run/j81-demo.pid
 output_log=/var/log/j81-demo.log
 error_log=/var/log/j81-demo.log
 
+start_pre() {
+    checkpath --file --mode 0640 --owner j81:j81 "$output_log"
+}
+
 depend() {
     use net
 }
