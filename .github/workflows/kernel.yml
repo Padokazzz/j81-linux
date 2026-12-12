@@ -21,7 +21,10 @@ jobs:
       - name: Fetch upstream Linux
         run: |
           kernel_source="$RUNNER_TEMP/linux"
-          git clone --depth 1 --branch v6.18 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$kernel_source"
+          if ! timeout 120 git clone --depth 1 --branch v6.18 https://github.com/torvalds/linux.git "$kernel_source"; then
+            rm -rf -- "$kernel_source"
+            timeout 120 git clone --depth 1 --branch v6.18 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$kernel_source"
+          fi
           test "$(git -C "$kernel_source" rev-parse HEAD)" = "$(cat configs/linux-v6.18.commit)"
       - name: Compile kernel and device tree
         run: ./scripts/build-kernel.sh "$RUNNER_TEMP/linux"
