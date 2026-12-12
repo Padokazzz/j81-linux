@@ -57,6 +57,10 @@ jobs:
             done
             grep -F "<h1>J81 Linux</h1>" /tmp/demo.html
           '
+      - name: Check SSH login and headless Wayland
+        run: |
+          docker run --rm -v "$PWD/image/tests:/tests:ro" j81-userspace \
+            sh -ec 'apk add --no-cache wayland-utils && sh /tests/services.sh'
       - name: Export root filesystem and package manifest
         run: |
           mkdir -p output
