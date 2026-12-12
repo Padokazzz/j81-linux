@@ -13,5 +13,10 @@ for attempt in 1 2 3 4 5; do
     fi
     sleep 1
 done
-grep -F '<h1>J81 Linux</h1>' /tmp/j81-demo.html
+if ! grep -F '<h1>J81 Linux</h1>' /tmp/j81-demo.html; then
+    ip address show lo
+    ss -lnt
+    rc-service j81-demo status
+    exit 1
+fi
 printf '\nJ81_ALPINE_BOOT_OK\n'
