@@ -8,6 +8,14 @@ This repository starts with a build for upstream Linux v6.18 and the J81 device 
 
 ## Build
 
+### Build on GitHub Actions
+
+Open [J81 kernel compilation](https://github.com/Padokazzz/j81-linux/actions/workflows/kernel.yml) and select a successful run. Download the `j81-linux-v6.18` artifact. Each bundle contains `Image`, `t7001-j81.dtb`, `kernel.config`, `build-info.txt` and `SHA256SUMS`. The workflow checks the upstream commit and verifies that the DTB lists the J81 board and T7001 SoC. It records the compiler version and project commit so builds can be compared.
+
+Verify the extracted files with `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. This verifies the bundle. A hardware boot test also needs an initramfs and a supported kernel-launch path for the iPad.
+
+### Build on Linux
+
 On Debian or Ubuntu Linux, install the build tools:
 
 ```sh
