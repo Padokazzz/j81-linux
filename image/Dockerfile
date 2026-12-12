@@ -7,8 +7,8 @@ RUN apk add --no-cache openrc openssh eudev udev-init-scripts-openrc dbus seatd 
 COPY overlay/ /
 
 RUN set -ex; \
-    for group in seat video input; do grep -q "^$group:" /etc/group || addgroup -S "$group"; done; \
-    adduser -D j81 && addgroup j81 seat && addgroup j81 video && addgroup j81 input \
+    for group in seat video input wheel; do grep -q "^$group:" /etc/group || addgroup -S "$group"; done; \
+    adduser -D j81 && addgroup j81 seat && addgroup j81 video && addgroup j81 input && addgroup j81 wheel \
     && rc-update add udev sysinit && rc-update add udev-trigger sysinit \
     && rc-update add udev-settle sysinit && rc-update add udev-postmount default \
     && rc-update add devfs sysinit \
