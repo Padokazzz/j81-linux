@@ -1,15 +1,17 @@
 FROM alpine:3.23
 
-RUN apk add --no-cache openrc alpine-conf openssh eudev dbus seatd bluez wpa_supplicant \
-    ifupdown-ng iproute2 labwc foot waybar wvkbd font-dejavu pcmanfm \
+RUN apk add --no-cache openrc openssh eudev udev-init-scripts-openrc dbus seatd seatd-openrc bluez bluez-openrc wpa_supplicant \
+    ifupdown-ng ifupdown-ng-wifi iproute2 labwc foot waybar wvkbd font-dejavu pcmanfm \
     git build-base nano python3 py3-pip doas
 
 COPY overlay/ /
 
-RUN set -e; \
+RUN set -ex; \
     for group in seat video input; do grep -q "^$group:" /etc/group || addgroup -S "$group"; done; \
     adduser -D j81 && addgroup j81 seat && addgroup j81 video && addgroup j81 input \
-    && setup-devd udev && rc-update add devfs sysinit \
+    && rc-update add udev sysinit && rc-update add udev-trigger sysinit \
+    && rc-update add udev-settle sysinit && rc-update add udev-postmount default \
+    && rc-update add devfs sysinit \
     && rc-update add procfs sysinit && rc-update add sysfs sysinit \
     && rc-update add bootmisc boot && rc-update add networking default \
     && rc-update add dbus default && rc-update add seatd default \
