@@ -1,7 +1,10 @@
 auto lo
-iface lo inet loopback
+iface lo
+    address 127.0.0.1/8
+    address ::1/128
 
 # Configure the interface name and Wi-Fi credentials before enabling wlan0.
 iface wlan0 inet dhcp
     use wifi
+    dhcp-hostname j81-linux
     wifi-config-path /etc/wpa_supplicant/wpa_supplicant.conf
