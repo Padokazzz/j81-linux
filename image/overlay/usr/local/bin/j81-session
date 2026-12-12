@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+if [ "$(id -u)" = 0 ]; then
+    printf 'Start the desktop as the j81 user.\n' >&2
+    exit 1
+fi
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    XDG_RUNTIME_DIR=$(mktemp -d /tmp/j81-session.XXXXXXXX)
+    export XDG_RUNTIME_DIR
+    trap 'rmdir "$XDG_RUNTIME_DIR"' EXIT
+fi
+export WLR_RENDERER=pixman
+export GDK_BACKEND=wayland
+dbus-run-session labwc

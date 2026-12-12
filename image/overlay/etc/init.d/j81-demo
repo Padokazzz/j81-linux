@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+# SPDX-License-Identifier: GPL-2.0-only
+description="Serve the J81 demo on the local network"
+command=/usr/bin/python3
+command_args="-m http.server 8080 --bind 0.0.0.0 --directory /usr/local/share/j81"
+command_user=j81
+supervisor=supervise-daemon
+
+depend() {
+    use net
+}

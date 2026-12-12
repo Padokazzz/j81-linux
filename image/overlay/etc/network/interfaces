@@ -1,0 +1,7 @@
+auto lo
+iface lo inet loopback
+
+# Configure the interface name and Wi-Fi credentials before enabling wlan0.
+iface wlan0 inet dhcp
+    use wifi
+    wifi-config-path /etc/wpa_supplicant/wpa_supplicant.conf

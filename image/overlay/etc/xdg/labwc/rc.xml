@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core>
+    <xwayland>false</xwayland>
+  </core>
+  <keyboard>
+    <default/>
+  </keyboard>
+  <mouse>
+    <default/>
+  </mouse>
+</labwc_config>

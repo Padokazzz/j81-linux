@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+if pidof wvkbd-mobintl >/dev/null 2>&1; then
+    kill -USR1 $(pidof wvkbd-mobintl)
+else
+    wvkbd-mobintl
+fi
