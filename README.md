@@ -55,3 +55,13 @@ The [J81 system userspace workflow](https://github.com/Padokazzz/j81-linux/actio
 The artifact contains a root filesystem archive, a package manifest and checksums. It requires a kernel and a compatible root filesystem handoff. CI verifies the software configuration inside a Linux container. It cannot establish J81 display, touch, radios, USB host, performance or boot behavior.
 
 Before use, provision the `j81` account locally with a unique password for console login and install an operator public key at `/home/j81/.ssh/authorized_keys` (owned by `j81`, directory mode 0700, file mode 0600). Keep SSH host keys unique per installation. Provide a private `wpa_supplicant.conf` and enable the actual Wi-Fi interface in `/etc/network/interfaces`. From a local console, start the graphical session as `j81` with `j81-session`. The demo server is opt-in through OpenRC with `rc-service j81-demo start`.
+
+### Prepare an ext4 file offline
+
+On Linux, install `fakeroot` and `e2fsprogs`, then run:
+
+```sh
+./scripts/build-rootfs-image.sh j81-rootfs.tar.gz j81-root.ext4 ./provisioning
+```
+
+The optional provisioning directory accepts `authorized_keys`, `console-password.sha512` (one SHA-512 crypt hash for user `j81`) and `wpa_supplicant.conf` (for `wlan0`). Keep this directory and the resulting personal image private. An image without these inputs has no preset login credentials or Wi-Fi network. The script creates a new regular file and does not write to a device. The CI test builds and checks a disposable ext4 image using fixture credentials. Public artifacts contain the unprovisioned root filesystem archive.
