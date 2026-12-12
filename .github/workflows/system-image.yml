@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - 'image/**'
+      - 'scripts/build-rootfs-image.sh'
       - '.github/workflows/system-image.yml'
   pull_request:
     paths:
       - 'image/**'
+      - 'scripts/build-rootfs-image.sh'
       - '.github/workflows/system-image.yml'
   workflow_dispatch:
 
@@ -65,6 +67,22 @@ jobs:
           cd output
           sha256sum j81-rootfs.tar.gz packages.txt > SHA256SUMS
           sha256sum -c SHA256SUMS
+      - name: Exercise offline ext4 provisioning
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot e2fsprogs
+          seed="$RUNNER_TEMP/j81-fixture"
+          mkdir "$seed"
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/j81-fixture-key"
+          cp "$RUNNER_TEMP/j81-fixture-key.pub" "$seed/authorized_keys"
+          openssl rand -hex 24 | openssl passwd -6 -stdin > "$seed/console-password.sha512"
+          printf 'network={\n  ssid="ci-fixture"\n  key_mgmt=NONE\n}\n' > "$seed/wpa_supplicant.conf"
+          disk="$RUNNER_TEMP/j81-fixture.ext4"
+          ./scripts/build-rootfs-image.sh output/j81-rootfs.tar.gz "$disk" "$seed"
+          e2fsck -fn "$disk"
+          debugfs -R 'cat /home/j81/.ssh/authorized_keys' "$disk" 2>/dev/null | cmp - "$seed/authorized_keys"
+          debugfs -R 'cat /etc/wpa_supplicant/wpa_supplicant.conf' "$disk" 2>/dev/null | cmp - "$seed/wpa_supplicant.conf"
+          debugfs -R 'cat /etc/shadow' "$disk" 2>/dev/null | awk -F: '$1 == "j81" {print $2}' | cmp - "$seed/console-password.sha512"
       - uses: actions/upload-artifact@v4
         with:
           name: j81-alpine-rootfs
