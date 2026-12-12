@@ -20,6 +20,8 @@ The script writes the ARM64 kernel and `t7001-j81.dtb` under `build/j81`. GitHub
 
 ## Milestones
 
+The [engineering roadmap](docs/ROADMAP.md) defines the branch sequence, merge criteria and hardware acceptance tests.
+
 - Compile the J81 kernel and device tree in CI.
 - Build a minimal initramfs with a project-owned init and capture the first hardware boot log.
 - Verify storage, touch, Wi-Fi and persistent development tools on J81.
