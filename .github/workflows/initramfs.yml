@@ -1,0 +1,58 @@
+name: J81 RAM initramfs
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  initramfs:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM64 BusyBox and archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y busybox-static binutils cpio fakeroot
+      - name: Build and verify RAM bundle
+        run: |
+          busybox_path="$(command -v busybox)"
+          artifact_dir="$RUNNER_TEMP/j81-ram"
+          mkdir -p "$artifact_dir"
+          for applet in cat cttyhack ip mount setsid sh sleep tr uname; do
+            "$busybox_path" --list | grep -Fx "$applet"
+          done
+          "$busybox_path" sh -n initramfs/init
+          ./scripts/build-initramfs.sh "$busybox_path" "$artifact_dir/initramfs.cpio.gz"
+          ./scripts/build-initramfs.sh "$busybox_path" "$RUNNER_TEMP/rebuilt.cpio.gz"
+          cmp "$artifact_dir/initramfs.cpio.gz" "$RUNNER_TEMP/rebuilt.cpio.gz"
+          gzip -dc "$artifact_dir/initramfs.cpio.gz" | cpio -itv > "$RUNNER_TEMP/contents.txt"
+          grep -E '^-rwxr-xr-x .* init$' "$RUNNER_TEMP/contents.txt"
+          grep -E '^crw------- .* 5, *1 .* dev/console$' "$RUNNER_TEMP/contents.txt"
+          grep -E '^-rwxr-xr-x .* bin/busybox$' "$RUNNER_TEMP/contents.txt"
+          {
+            printf 'Project commit: %s\n' "$GITHUB_SHA"
+            dpkg-query -W -f='BusyBox binary: ${Package} ${Version} ${Architecture}\nBusyBox source: ${source:Package} ${source:Version}\n' busybox-static
+          } > "$artifact_dir/build-info.txt"
+          cd "$artifact_dir"
+          sha256sum initramfs.cpio.gz build-info.txt > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Fetch corresponding BusyBox source
+        run: |
+          source_dir="$RUNNER_TEMP/j81-ram/busybox-source"
+          mkdir -p "$source_dir"
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update
+          source_version="$(dpkg-query -W -f='${source:Package}=${source:Version}' busybox-static)"
+          cd "$source_dir"
+          apt-get source --download-only "$source_version"
+      - name: Upload RAM test bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: j81-ram-initramfs
+          path: ${{ runner.temp }}/j81-ram/
+          if-no-files-found: error
