@@ -26,6 +26,11 @@ boot_root() {
         printf 'No executable /sbin/init on %s.\n' "$root_device" >&2
         return 1
     fi
+    if ! mount -o move /dev /newroot/dev; then
+        umount /newroot
+        printf 'Could not move the device filesystem to the new root.\n' >&2
+        return 1
+    fi
 
     printf 'J81_SWITCH_ROOT %s\n' "$root_device"
     exec switch_root /newroot /sbin/init
