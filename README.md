@@ -1,0 +1,31 @@
+# J81 Linux
+
+An open-source project for native ARM64 Linux on the iPad Air 2 Wi-Fi (A1566, iPad5,3, board J81, Apple A8X/T7001). The long-term goal is a development workstation and local application server that starts from the power button with no host computer attached.
+
+## Status
+
+This repository starts with a build for upstream Linux v6.18 and the J81 device tree. Hardware boot and peripheral support have yet to be validated for this build. The independent [Orchard port](https://orchardlinux.org/devices/ipad-air-2-wi-fi/) documents native Linux on J81 with a computer required to start Linux again. Autonomous cold boot remains an open milestone.
+
+## Build
+
+On Debian or Ubuntu Linux, install the build tools:
+
+```sh
+sudo apt-get install build-essential git gcc-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev dwarves
+git clone --depth 1 --branch v6.18 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git linux-source
+./scripts/build-kernel.sh linux-source
+```
+
+The script writes the ARM64 kernel and `t7001-j81.dtb` under `build/j81`. GitHub Actions uses the same script on Ubuntu. This is a compilation workflow. It has no device installation step.
+
+## Milestones
+
+- Compile the J81 kernel and device tree in CI.
+- Build a minimal initramfs with a project-owned init and capture the first hardware boot log.
+- Verify storage, touch, Wi-Fi and persistent development tools on J81.
+- Serve an application from J81 and verify it from another device on the local network.
+- Verify autonomous cold boot with the iPad fully powered off and its cable disconnected.
+
+For hardware reports, include the board, kernel revision, configuration and the relevant logs. The [Hoolock project](https://github.com/HoolockLinux) documents existing driver support for Apple A-series hardware.
+
+Project source and configuration are distributed under [GPL-2.0-only](LICENSE). Linux is downloaded separately from its upstream repository.
