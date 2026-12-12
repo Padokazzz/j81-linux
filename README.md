@@ -26,6 +26,14 @@ git clone --depth 1 --branch v6.18 https://git.kernel.org/pub/scm/linux/kernel/g
 
 The script writes the ARM64 kernel and `t7001-j81.dtb` under `build/j81`. GitHub Actions uses the same script on Ubuntu. This is a compilation workflow. It has no device installation step.
 
+## RAM diagnostics
+
+The [J81 RAM initramfs workflow](https://github.com/Padokazzz/j81-linux/actions/workflows/initramfs.yml) builds `initramfs.cpio.gz` on an ARM64 Linux runner and checks that two archive builds match. The bundle includes a checksum manifest and the corresponding BusyBox source package.
+
+On a supported kernel-launch path, supply the J81 kernel, its device tree and the initramfs. The `/init` script prints the kernel version and device-tree identity, lists input, network and storage devices, and opens an interactive console. Capture the output through `J81_RAM_READY` plus the result of running `uname -a` at the prompt. The startup script mounts virtual filesystems in RAM and does not mount the internal storage.
+
+To build locally on Linux with `binutils`, `cpio`, `fakeroot` and `gzip` installed, run `./scripts/build-initramfs.sh /path/to/static-arm64-busybox build/initramfs.cpio.gz`. CI checks the archive. Boot on physical J81 hardware requires a separate test.
+
 ## Milestones
 
 - Compile the J81 kernel and device tree in CI.

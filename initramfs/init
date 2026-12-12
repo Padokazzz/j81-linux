@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+export PATH=/bin
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+
+report_dt() {
+    if [ -r "/proc/device-tree/$1" ]; then
+        printf '%s: ' "$1"
+        tr '\000' ' ' < "/proc/device-tree/$1"
+        printf '\n'
+    fi
+}
+
+printf '\nJ81 Linux RAM diagnostic shell\n'
+uname -a
+report_dt model
+report_dt compatible
+printf '\nInput devices:\n'
+if [ -r /proc/bus/input/devices ]; then
+    cat /proc/bus/input/devices
+fi
+printf '\nNetwork interfaces:\n'
+ip link show
+printf '\nBlock devices detected:\n'
+cat /proc/partitions
+printf '\nJ81_RAM_READY\n'
+
+# Keep PID 1 alive if the interactive shell exits.
+while :; do
+    printf '\nStarting console shell. Exit to restart it.\n'
+    setsid cttyhack sh -i || true
+    sleep 1
+done
