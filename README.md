@@ -65,3 +65,14 @@ On Linux, install `fakeroot` and `e2fsprogs`, then run:
 ```
 
 The optional provisioning directory accepts `authorized_keys`, `console-password.sha512` (one SHA-512 crypt hash for user `j81`) and `wpa_supplicant.conf` (for `wlan0`). Keep this directory and the resulting personal image private. An image without these inputs has no preset login credentials or Wi-Fi network. The script creates a new regular file and does not write to a device. The CI test builds and checks a disposable ext4 image using fixture credentials. Public artifacts contain the unprovisioned root filesystem archive.
+
+### Optional browser
+
+Install Firefox ESR after configuring networking and starting the graphical session:
+
+```sh
+doas apk add firefox-esr ca-certificates
+j81-browser https://example.org
+```
+
+The base root filesystem keeps the browser optional to limit its size. The launcher enables native Wayland when launched in the desktop session. The ARM64 CI installs Firefox in a disposable container, opens the project's HTTP demo and verifies the rendered PNG. Interactive site compatibility, video playback and performance remain unverified on J81.

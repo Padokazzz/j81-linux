@@ -61,6 +61,10 @@ jobs:
         run: |
           docker run --rm -v "$PWD/image/tests:/tests:ro" j81-userspace \
             sh -ec 'apk add --no-cache wayland-utils && sh /tests/services.sh'
+      - name: Render the demo site in optional Firefox ESR
+        run: |
+          docker run --rm -v "$PWD/image/tests:/tests:ro" j81-userspace \
+            sh -ec 'apk add --no-cache firefox-esr ca-certificates && sh /tests/browser.sh'
       - name: Export root filesystem and package manifest
         run: |
           mkdir -p output
