@@ -33,3 +33,13 @@ Once Linux and the initramfs are already running, `j81.root=UUID=<ext4-filesyste
 - Establish persistent access to the boot payload and root filesystem with recovery available.
 - Establish the ARM64 handoff and retain boot logs showing the model, kernel revision, and userspace startup.
 - A future hardware release must demonstrate a cold start from power-off with Lightning disconnected. This development cycle defers physical testing and leaves the autonomous-boot milestone open.
+
+## Pre-kernel interface for a future loader
+
+The firmware verification stage and the Linux handoff use different interfaces. Orchard describes next-stage loading from a local boot partition in its general architecture. That still follows a host-provided first stage, and the J81 instructions require the host again after a shutdown. We found no documented stock firmware interface for appointing a third-party boot stage on A1566.
+
+- [Orchard architecture](https://github.com/OrchardLinux/orchard)
+- [J81 startup procedure](https://orchardlinux.org/devices/ipad-air-2-wi-fi/)
+- [Apple platform security](https://support.apple.com/en-ie/guide/security/secb3000f149/web)
+
+Given proposed addresses from a loader, `verify-j81-boot.py Image board.dtb --layout IMAGE_ADDR DTB_ADDR INITRD_ADDR --initramfs initramfs.cpio.gz` checks alignment, range overlap and the shared Image/initramfs window from the ARM64 boot protocol. Addresses accept decimal or hexadecimal. The CI fixtures use synthetic addresses. Device RAM and memory reservations, CPU state, and the live DTB remain separate inputs that a real loader must establish. This tool checks an address plan on a workstation. It does not produce firmware or write to hardware.

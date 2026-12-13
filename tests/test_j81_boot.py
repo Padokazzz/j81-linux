@@ -17,6 +17,8 @@ class BootContractTests(unittest.TestCase):
         root = pathlib.Path(directory.name)
         self.image = root / "Image"
         self.dtb = root / "board.dtb"
+        self.initramfs = root / "initramfs"
+        self.initramfs.write_bytes(b"test payload")
         self.write_image()
         self.write_dtb("apple,j81")
 
@@ -34,9 +36,11 @@ class BootContractTests(unittest.TestCase):
             check=True,
         )
 
-    def check_result(self, status, message):
+    def check_result(self, status, message, *options):
         result = subprocess.run(
-            [sys.executable, VALIDATOR, self.image, self.dtb], capture_output=True, text=True
+            [sys.executable, VALIDATOR, self.image, self.dtb, *options],
+            capture_output=True,
+            text=True,
         )
         self.assertEqual(result.returncode, status, result.stderr)
         self.assertIn(message, result.stdout + result.stderr)
@@ -63,6 +67,29 @@ class BootContractTests(unittest.TestCase):
     def test_truncated_dtb(self):
         self.dtb.write_bytes(self.dtb.read_bytes()[:40])
         self.check_result(1, "invalid header")
+
+    def check_layout(self, status, message, image="0x40000000", dtb="0x40400000",
+                     initrd="0x40800000"):
+        self.check_result(status, message, "--layout", image, dtb, initrd,
+                          "--initramfs", self.initramfs)
+
+    def test_valid_layout(self):
+        self.check_layout(0, "address layout OK")
+
+    def test_unaligned_image(self):
+        self.check_layout(1, "2 MiB-aligned base", image="0x40001000")
+
+    def test_unaligned_dtb(self):
+        self.check_layout(1, "8-byte aligned", dtb="0x40400001")
+
+    def test_image_and_dtb_overlap(self):
+        self.check_layout(1, "Image overlaps DTB", dtb="0x40100000")
+
+    def test_initrd_outside_window(self):
+        self.check_layout(1, "32 GiB window", initrd="0x840000000")
+
+    def test_initrd_address_overflow(self):
+        self.check_layout(1, "outside 64-bit", initrd="0xffffffffffffffff")
 
 
 if __name__ == "__main__":
