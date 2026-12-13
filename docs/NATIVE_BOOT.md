@@ -43,3 +43,14 @@ The firmware verification stage and the Linux handoff use different interfaces. 
 - [Apple platform security](https://support.apple.com/en-ie/guide/security/secb3000f149/web)
 
 Given proposed addresses from a loader, `verify-j81-boot.py Image board.dtb --layout IMAGE_ADDR DTB_ADDR INITRD_ADDR --initramfs initramfs.cpio.gz` checks alignment, range overlap and the shared Image/initramfs window from the ARM64 boot protocol. Addresses accept decimal or hexadecimal. The CI fixtures use synthetic addresses. Device RAM and memory reservations, CPU state, and the live DTB remain separate inputs that a real loader must establish. This tool checks an address plan on a workstation. It does not produce firmware or write to hardware.
+
+## First stage on the A8X
+
+Apple documents an additional Low-Level Bootloader (LLB) on A9 and earlier devices. On this generation, the reset path starts in the immutable Boot ROM, which verifies the LLB. The LLB then verifies iBoot, and iBoot verifies the Apple kernel. A boot partition accessible to a community loader is a later-stage capability. It does not give the stock first stage a way to authorize that loader. We found no documented A1566 firmware interface to select or authorize a third-party first stage from internal storage. Orchard continues to document a host-assisted restart specifically for J81.
+
+- [Apple's documentation of the Boot ROM, LLB and iBoot](https://support.apple.com/en-za/guide/security-pdf/secb3000f149/web)
+- [Orchard's J81 restart procedure](https://orchardlinux.org/devices/ipad-air-2-wi-fi/)
+
+For an already prepared handoff, supply the loader's output DTB to the existing layout check and add `--runtime-dtb`. This verifies that the `/chosen/linux,initrd-start` and `/chosen/linux,initrd-end` addresses match the placement and exact size of the initramfs. The end address is exclusive. CI covers a two-cell address above 4 GiB, a mismatched end, and a missing `/chosen`. The stock boot chain and the initial execution of a community loader remain outside the test.
+
+- [Linux kernel parsing of the runtime DTB](https://github.com/torvalds/linux/blob/v6.18/drivers/of/fdt.c)
