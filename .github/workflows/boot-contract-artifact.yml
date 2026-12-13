@@ -1,0 +1,26 @@
+name: Validate published J81 kernel inputs
+on:
+  push:
+    branches: [codex/ci-native-boot-artifact]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49009858196
+          name: j81-linux-v6.18
+          path: ${{ runner.temp }}/kernel
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler
+      - run: |
+          kernel="$RUNNER_TEMP/kernel"
+          (cd "$kernel" && sha256sum -c SHA256SUMS)
+          grep -Fx "Linux commit: $(cat configs/linux-v6.18.commit)" "$kernel/build-info.txt"
+          python3 scripts/verify-j81-boot.py "$kernel/Image" "$kernel/t7001-j81.dtb"
