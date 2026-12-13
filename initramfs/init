@@ -7,19 +7,31 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 
-boot_root() {
-    root_device=$1
-    case "$root_device" in
-        /dev/*) ;;
-        *) printf 'j81.root must identify a block device under /dev.\n' >&2; return 1 ;;
+find_root_device() {
+    selector=$1
+    case "$selector" in
+        /dev/*) printf '%s\n' "$selector" ;;
+        UUID=????????-????-????-????-????????????)
+            case "${selector#UUID=}" in
+                *[!0-9a-fA-F-]*) return 1 ;;
+            esac
+            findfs "$selector" 2>/dev/null
+            ;;
+        *) return 1 ;;
     esac
+}
 
-    attempts=0
-    while [ ! -b "$root_device" ] && [ "$attempts" -lt 15 ]; do
+boot_root() {
+    remaining=15
+    while :; do
+        root_device=$(find_root_device "$1") || root_device=
+        if [ -n "$root_device" ] && [ -b "$root_device" ]; then
+            break
+        fi
+        [ "$remaining" -gt 0 ] || return 1
+        remaining=$((remaining - 1))
         sleep 1
-        attempts=$((attempts + 1))
     done
-    [ -b "$root_device" ] || return 1
     mount -t ext4 -o ro "$root_device" /newroot || return 1
     if [ ! -x /newroot/sbin/init ]; then
         umount /newroot
