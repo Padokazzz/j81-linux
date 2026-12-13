@@ -4,7 +4,7 @@ An open-source project for native ARM64 Linux on the iPad Air 2 Wi-Fi (A1566, iP
 
 ## Status
 
-This repository starts with a build for upstream Linux v6.18 and the J81 device tree. Hardware boot and peripheral support have yet to be validated for this build. The independent [Orchard port](https://orchardlinux.org/devices/ipad-air-2-wi-fi/) documents native Linux on J81 with a computer required to start Linux again. Autonomous cold boot remains an open milestone.
+This repository starts with a build for upstream Linux v6.18 and the J81 device tree. Hardware boot and peripheral support have yet to be validated for this build. The independent [Orchard port](https://orchardlinux.org/devices/ipad-air-2-wi-fi/) documents native Linux on J81 with a computer required to start Linux again. Autonomous cold boot remains an open milestone. See the [J81 native boot investigation](docs/NATIVE_BOOT.md) for the firmware dependency and the limits of the CI tests.
 
 ## Build
 

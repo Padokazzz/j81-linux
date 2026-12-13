@@ -1,0 +1,26 @@
+name: J81 native boot contract
+
+on:
+  push:
+    paths:
+      - 'scripts/verify-j81-boot.py'
+      - 'tests/test_j81_boot.py'
+      - '.github/workflows/boot-contract.yml'
+  pull_request:
+    paths:
+      - 'scripts/verify-j81-boot.py'
+      - 'tests/test_j81_boot.py'
+      - '.github/workflows/boot-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler
+      - run: python3 tests/test_j81_boot.py -v
