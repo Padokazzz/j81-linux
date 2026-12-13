@@ -35,11 +35,7 @@ jobs:
           cp build/j81/arch/arm64/boot/Image "$artifact_dir/"
           cp build/j81/arch/arm64/boot/dts/apple/t7001-j81.dtb "$artifact_dir/"
           cp build/j81/.config "$artifact_dir/kernel.config"
-          test -s "$artifact_dir/Image"
-          compatible="$(fdtget "$artifact_dir/t7001-j81.dtb" / compatible)"
-          for board in apple,j81 apple,t7001; do
-            tr ' ' '\n' <<< "$compatible" | grep -Fx "$board"
-          done
+          python3 scripts/verify-j81-boot.py "$artifact_dir/Image" "$artifact_dir/t7001-j81.dtb"
           {
             printf 'Linux commit: %s\n' "$(git -C "$RUNNER_TEMP/linux" rev-parse HEAD)"
             printf 'Project commit: %s\n' "$GITHUB_SHA"
