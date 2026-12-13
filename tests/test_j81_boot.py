@@ -28,10 +28,10 @@ class BootContractTests(unittest.TestCase):
         header[56:60] = magic
         self.image.write_bytes(header)
 
-    def write_dtb(self, board):
+    def write_dtb(self, board, chosen=""):
         subprocess.run(
             ["dtc", "-I", "dts", "-O", "dtb", "-o", self.dtb],
-            input=f'/dts-v1/; / {{ compatible = "{board}", "apple,t7001"; }};',
+            input=f'/dts-v1/; / {{ compatible = "{board}", "apple,t7001"; {chosen} }};',
             text=True,
             check=True,
         )
@@ -90,6 +90,31 @@ class BootContractTests(unittest.TestCase):
 
     def test_initrd_address_overflow(self):
         self.check_layout(1, "outside 64-bit", initrd="0xffffffffffffffff")
+
+    def check_runtime(self, status, message, initrd="0x40800000"):
+        self.check_result(status, message, "--layout", "0x40000000", "0x40400000",
+                          initrd, "--initramfs", self.initramfs, "--runtime-dtb")
+
+    def test_runtime_dtb_above_four_gib(self):
+        self.write_dtb("apple,j81", """
+            chosen {
+                linux,initrd-start = <0x1 0x08000000>;
+                linux,initrd-end = <0x1 0x0800000c>;
+            };
+        """)
+        self.check_runtime(0, "Runtime DTB initramfs bounds OK", "0x108000000")
+
+    def test_runtime_dtb_with_wrong_end(self):
+        self.write_dtb("apple,j81", """
+            chosen {
+                linux,initrd-start = <0x40800000>;
+                linux,initrd-end = <0x4080000b>;
+            };
+        """)
+        self.check_runtime(1, "expected 0x4080000c")
+
+    def test_runtime_dtb_without_chosen(self):
+        self.check_runtime(1, "linux,initrd-start must contain")
 
 
 if __name__ == "__main__":

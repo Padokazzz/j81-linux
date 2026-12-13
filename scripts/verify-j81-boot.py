@@ -71,6 +71,27 @@ def validate_layout(
     print("ARM64 handoff address layout OK")
 
 
+def validate_runtime_dtb(dtb: Path, initrd_address: int, initrd_size: int) -> None:
+    for prop, expected in (
+        ("linux,initrd-start", initrd_address),
+        ("linux,initrd-end", initrd_address + initrd_size),
+    ):
+        result = subprocess.run(
+            ["fdtget", "-t", "x", dtb, "/chosen", prop],
+            capture_output=True,
+            text=True,
+        )
+        cells = result.stdout.split()
+        if result.returncode or len(cells) not in (1, 2):
+            raise ValueError(f"/chosen/{prop} must contain one or two address cells")
+        actual = 0
+        for cell in cells:
+            actual = (actual << 32) | int(cell, 16)
+        if actual != expected:
+            raise ValueError(f"/chosen/{prop} is {actual:#x}, expected {expected:#x}")
+    print("Runtime DTB initramfs bounds OK")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
@@ -78,13 +99,20 @@ def main() -> int:
     parser.add_argument("--layout", nargs=3, type=lambda value: int(value, 0),
                         metavar=("IMAGE_ADDR", "DTB_ADDR", "INITRD_ADDR"))
     parser.add_argument("--initramfs", type=Path)
+    parser.add_argument("--runtime-dtb", action="store_true",
+                        help="check initramfs bounds in the loader-prepared DTB")
     args = parser.parse_args()
     if (args.layout is None) != (args.initramfs is None):
         parser.error("--layout and --initramfs must be provided together")
+    if args.runtime_dtb and args.layout is None:
+        parser.error("--runtime-dtb requires --layout and --initramfs")
     try:
         dimensions = validate(args.image, args.dtb)
         if args.layout is not None:
-            validate_layout(args.layout, *dimensions, args.initramfs.stat().st_size)
+            initrd_size = args.initramfs.stat().st_size
+            validate_layout(args.layout, *dimensions, initrd_size)
+            if args.runtime_dtb:
+                validate_runtime_dtb(args.dtb, args.layout[2], initrd_size)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"J81 validation failed: {getattr(error, 'stderr', None) or error}", file=sys.stderr)
         return 1
