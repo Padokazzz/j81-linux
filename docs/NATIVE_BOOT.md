@@ -21,6 +21,12 @@ The Linux boot protocol also requires a correctly placed Image, a DTB address in
 - [Linux ARM64 boot protocol](https://www.kernel.org/doc/html/v6.18/arch/arm64/booting.html)
 - [Linux device-tree usage](https://www.kernel.org/doc/html/v6.18/devicetree/usage-model.html)
 
+## Internal storage and cold boot
+
+The [Orchard compatibility table](https://github.com/OrchardLinux/orchard/blob/main/docs/compatibility.md) lists the J81 as installable. Its board-specific documentation still requires an external host to start it again. The [Cascadia report for the first-generation iPad mini](https://ipadlinux.org/) describes launching Linux from an app after iOS starts, on a different SoC. It does not establish a cold-boot path for the A1566.
+
+Once Linux and the initramfs are already running, `j81.root=UUID=<ext4-filesystem-uuid>` can locate the intended Linux volume even if its block-device name changes. The initramfs only attempts the explicitly selected root and retains RAM diagnostics when the device cannot be found. The QEMU test presents two ext4 disks and requires the second disk's UUID to reach userspace. This exercises volume selection after kernel entry. The firmware still needs a separate way to locate and start the kernel and initramfs from power-off.
+
 ## Release criteria
 
 - Identify a supported J81 startup path that does not require an external host or a prior iPadOS session.

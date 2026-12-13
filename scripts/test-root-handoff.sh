@@ -31,17 +31,25 @@ INIT
     mkfs.ext4 -q -F -d "$work/root" "$disk"
 fi
 
+root_uuid=$(blkid -p -s UUID -o value "$disk")
+test -n "$root_uuid"
+# Put another valid ext4 volume first so selecting the first disk cannot pass.
+truncate -s 16M "$work/decoy.ext4"
+mkfs.ext4 -q -F "$work/decoy.ext4"
+
 if ! timeout 180 qemu-system-aarch64 \
     -machine virt -cpu cortex-a57 -m 768 -nographic -no-reboot -snapshot \
     -kernel "$1" -initrd "$work/initramfs.cpio.gz" \
-    -append 'console=ttyAMA0 j81.root=/dev/vda panic=1' \
+    -append "console=ttyAMA0 j81.root=UUID=$root_uuid panic=1" \
+    -drive "if=none,file=$work/decoy.ext4,format=raw,id=decoy" \
+    -device virtio-blk-pci,drive=decoy,addr=0x4 \
     -drive "if=none,file=$disk,format=raw,id=root" \
-    -device virtio-blk-device,drive=root -device virtio-rng-device >"$work/serial.log" 2>&1; then
+    -device virtio-blk-pci,drive=root,addr=0x5 -device virtio-rng-device >"$work/serial.log" 2>&1; then
     cat "$work/serial.log"
     exit 1
 fi
 
-for signature in 'J81_SWITCH_ROOT /dev/vda' "$marker"; do
+for signature in 'J81_SWITCH_ROOT /dev/vdb' "$marker"; do
     if ! tr -d '\r' < "$work/serial.log" | grep -Fx "$signature"; then
         cat "$work/serial.log"
         exit 1

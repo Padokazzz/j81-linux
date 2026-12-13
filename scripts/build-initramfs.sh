@@ -25,7 +25,7 @@ root="$work/root"
 mkdir -p "$root"/{bin,dev,newroot,proc,sys}
 install -m 0755 "$busybox" "$root/bin/busybox"
 install -m 0755 "$project_root/initramfs/init" "$root/init"
-for applet in cat cttyhack ip mount setsid sh sleep switch_root tr umount uname; do
+for applet in cat cttyhack findfs ip mount setsid sh sleep switch_root tr umount uname; do
     ln -s busybox "$root/bin/$applet"
 done
 
