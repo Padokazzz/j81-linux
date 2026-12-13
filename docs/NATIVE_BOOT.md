@@ -12,6 +12,21 @@ Native execution and autonomous startup are separate milestones. Orchard documen
 
 The missing component is a supported startup path on J81 that the device's firmware can enter from power-on and that hands control to Linux using locally available data. Apple's immutable Boot ROM starts a signature-verified chain. Changing a DTB, keeping a root filesystem on internal storage, or passing an initramfs test cannot establish a path through that earlier stage.
 
+## Cold-boot paths reviewed
+
+Review date: 2026-12-13. The target is a stock A1566 starting from a fully powered-off state with Lightning disconnected and without an iPadOS session.
+
+| Route | Where execution begins | What the evidence establishes |
+| --- | --- | --- |
+| Stock A1566 | Boot ROM verifies the LLB, which verifies iBoot | Apple documents signature checks through the operating system. Its iPad boot documentation gives no owner-controlled policy for authorizing a third-party loader. |
+| Orchard on J81 | A host starts the community loader; installed data can live on the iPad | The board-specific guide still calls for reconnecting the iPad to a computer for startup. The ability to read boot entries locally applies after the loader is running. |
+| Cascadia on the first-generation iPad mini | An application starts Linux after iOS is already running | The report concerns a different device and an already running OS. |
+| Apple silicon Mac policy | A Mac owner can set an OS boot policy with LocalPolicy | Apple documents this for Macs with Apple silicon. The A1566 documentation describes the signed iPad chain above. |
+
+Sources: [Apple iPad boot chain](https://support.apple.com/en-za/guide/security-pdf/secb3000f149/web), [Orchard J81](https://orchardlinux.org/devices/ipad-air-2-wi-fi/), [Orchard boot architecture](https://github.com/OrchardLinux/orchard), [Cascadia status](https://ipadlinux.org/), [Apple silicon Mac boot policy](https://support.apple.com/en-in/guide/security/secac71d5623/web).
+
+The missing evidence is a J81-specific way for the reset path to authorize and enter a local loader. CI can validate that loader's documented inputs and outputs once an authorized entry point exists. The current CI uses an ARM64 virtual board whose startup path is provided by QEMU, so it cannot reproduce the A8X Boot ROM's trust decision.
+
 ## Kernel handoff contract
 
 The kernel pipeline validates the generated ARM64 Image header, little-endian 4 KiB page encoding, declared effective image size, and a parseable DTB with the ordered J81/T7001 identifiers. A separate CI job exercises failure cases and the valid fixture. The existing QEMU tests verify the next stage, from Linux entry through the initramfs into Alpine on ext4 on a virtual ARM64 board.
